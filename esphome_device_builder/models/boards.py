@@ -46,6 +46,7 @@ class Platform(StrEnum):
 
     ESP32 = "esp32"
     ESP8266 = "esp8266"
+    INFINEON = "infineon"
     RP2 = RP2_CANONICAL_PLATFORM
     BK72XX = "bk72xx"
     RTL87XX = "rtl87xx"
@@ -125,15 +126,27 @@ class BoardPin(DashboardModel):
 
 
 @dataclass
+class ZephyrSource(DashboardModel):
+    """Pinned Git source for a board's Zephyr framework."""
+
+    url: str
+    ref: str
+
+    class Config(_CatalogConfig):
+        """Skip empty defaults on serialise; see :class:`_CatalogConfig`."""
+
+
+@dataclass
 class BoardEsphomeConfig(DashboardModel):
     """Maps this board to an ESPHome YAML platform configuration."""
 
     platform: Platform
-    board: str  # PlatformIO board ID
-    # Lowercase esp32 chip variant ("esp32c3"); vocabulary is the
-    # ``esp32_variants`` snapshot in platform_capabilities.index.json.
+    board: str  # PlatformIO or Zephyr board ID
+    # ESP32 variants use lowercase ("esp32c3"); PSoC 6 uses "CY8C624A".
+    # ESP32 vocabulary is the ``esp32_variants`` snapshot in platform_capabilities.index.json.
     variant: str | None = None
-    framework: str | None = None  # "arduino" or "esp-idf"
+    framework: str | None = None  # "arduino", "esp-idf", or "zephyr"
+    zephyr_source: ZephyrSource | None = None
     # Chip series within a platform that lumps several under one key (see
     # ``Device.mcu``, which carries the same token). None where the platform
     # needs no split; esp32 uses ``variant`` for the same role.

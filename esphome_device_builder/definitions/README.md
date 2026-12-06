@@ -137,6 +137,12 @@ Its device page hosts the photo, documents the pinout and links the shop, so the
 manifest here can point at it instead of at the manufacturer's site. Open the
 board PR here once that page has merged.
 
+For an explicitly fork-only experimental board when upstream submission is not
+authorized, the fork may temporarily add the catalog entry first. Keep its
+`docs_url` on an existing ESPHome page, use the generic board image, and state
+the exception in the PR. This is not upstream-ready: add the devices.esphome.io
+page and update the manifest before proposing the board upstream.
+
 ### No new external domains
 
 A board manifest must not add a URL on a domain the catalog doesn't already
@@ -172,10 +178,13 @@ manufacturer: "Acme Corp"
 
 # ESPHome configuration — maps directly to the ESPHome YAML platform block
 esphome:
-  platform: esp32              # esp32, esp8266, rp2, bk72xx, rtl87xx, ln882x, nrf52, host
-  board: esp32-s3-devkitc-1    # PlatformIO board ID
-  variant: esp32s3             # ESP32 chip variant only (omit otherwise)
+  platform: esp32              # esp32, esp8266, infineon, rp2, bk72xx, rtl87xx, ln882x, nrf52, host
+  board: esp32-s3-devkitc-1    # PlatformIO or Zephyr board ID
+  variant: esp32s3             # Chip variant (e.g. ESP32 esp32s3 or PSoC 6 CY8C624A)
   framework: esp-idf           # arduino, esp-idf, or zephyr (omit for platform default)
+  zephyr_source:               # Required for Infineon boards
+    url: https://github.com/ederjc/zephyr.git
+    ref: ifx-psoc6-v4.5.0-int.1
   logger_hardware_uart: UART0  # explicit logger console for generated configs (e.g.
                                # UART0 for a CH343-bridge console); may restate the chip
                                # default. UART0, UART1, UART2, USB_CDC, or

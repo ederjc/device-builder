@@ -88,6 +88,7 @@ from esphome_device_builder.models import (
     DeviceState,
     Platform,
     ReachabilitySource,
+    ZephyrSource,
 )
 from tests._storage_fixtures import write_storage_json
 from tests.conftest import bump_mtime
@@ -124,6 +125,27 @@ def _make_esp32_board(
             flash_size=flash_size,
             connectivity=[Connectivity.WIFI],
         ),
+    )
+
+
+def _make_infineon_board() -> BoardCatalogEntry:
+    """Build the curated PSoC 6 board definition used by generated-config tests."""
+    return BoardCatalogEntry(
+        id="cy8ckit-062s2-ai",
+        name="Infineon CY8CKIT-062S2-AI",
+        description="",
+        manufacturer="Infineon",
+        esphome=BoardEsphomeConfig(
+            platform=Platform.INFINEON,
+            board="cy8ckit_062s2_ai",
+            variant="CY8C624A",
+            framework="zephyr",
+            zephyr_source=ZephyrSource(
+                url="https://github.com/ederjc/zephyr.git",
+                ref="ifx-psoc6-v4.5.0-int.1",
+            ),
+        ),
+        hardware=BoardHardware(connectivity=[Connectivity.WIFI, Connectivity.BLUETOOTH]),
     )
 
 
@@ -1448,6 +1470,15 @@ esp32:
     )
 
 
+def test_parse_platform_accepts_infineon_board_and_variant() -> None:
+    config = """
+infineon:
+  board: cy8ckit_062s2_ai
+  variant: CY8C624A
+"""
+    assert parse_platform_from_yaml(config) == ("infineon", "cy8ckit_062s2_ai", "CY8C624A")
+
+
 def test_parse_platform_resets_in_platform_on_non_platform_key() -> None:
     """A non-platform top-level key after a platform block stops field capture.
 
@@ -2014,6 +2045,34 @@ def test_generate_yaml_emits_explicit_wifi_credentials_when_provided() -> None:
     secret = generate_device_yaml("kitchen", "Kitchen", board, ssid="", psk="")
     assert "  ssid: !secret wifi_ssid\n" in secret
     assert "  password: !secret wifi_password\n" in secret
+
+
+def test_generate_yaml_pins_psoc6_zephyr_source_and_omits_automatic_ota() -> None:
+    board = _make_infineon_board()
+
+    out = generate_device_yaml("kitchen", "Kitchen", board, ssid="MyNetwork", psk="hunter2")
+
+    assert "infineon:\n  variant: CY8C624A\n  board: cy8ckit_062s2_ai\n" in out
+    assert "      url: https://github.com/ederjc/zephyr.git\n" in out
+    assert "      ref: ifx-psoc6-v4.5.0-int.1\n" in out
+    assert "  ssid: MyNetwork\n" in out
+    assert "api:\n" in out
+    assert not any(line.strip() == "ota:" for line in out.splitlines())
+    assert "PSoC 6 native OTA requires MCUboot and a production signing key." in out
+
+
+def test_generate_yaml_psoc6_without_wifi_secrets_keeps_ota_guidance_safe() -> None:
+    board = _make_infineon_board()
+
+    out = generate_device_yaml(
+        "kitchen", "Kitchen", board, ssid="", psk="", wifi_secrets_available=False
+    )
+
+    assert "wifi:" not in out.splitlines()
+    assert "api:" not in out.splitlines()
+    assert not any(line.strip() == "ota:" for line in out.splitlines())
+    assert "Add a ``wifi:`` block with your credentials and an ``api:`` block." in out
+    assert "PSoC 6 native OTA requires MCUboot and a production signing key." in out
 
 
 def test_generate_yaml_omits_wifi_when_board_has_wifi_but_no_secrets() -> None:
@@ -2647,8 +2706,9 @@ def test_has_native_wifi_logic_matches_upstream(monkeypatch: pytest.MonkeyPatch)
         assert device_yaml._has_native_wifi(platform="esp32", variant=variant) == has_native_wifi(
             platform="esp32", variant=variant
         )
-    for platform in device_yaml._generation._WIFI_FIRST_PLATFORMS:
+    for platform in device_yaml._generation._WIFI_FIRST_PLATFORMS - {"infineon"}:
         assert device_yaml._has_native_wifi(platform=platform) == has_native_wifi(platform=platform)
+    assert device_yaml._has_native_wifi(platform="infineon")
 
 
 # ---------------------------------------------------------------------------

@@ -91,6 +91,7 @@ jobs:
           previous-tag: ${{ steps.versions.outputs.previous-tag }}
           commitish: ${{ github.sha }}
           github-token: ${{ steps.app-token.outputs.token }}
+          frontend-repo: ederjc/device-builder-frontend
 
       - name: Prepend maintainer header to notes
         # The header is the first thing a maintainer sees when they

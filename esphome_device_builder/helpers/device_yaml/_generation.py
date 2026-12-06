@@ -34,7 +34,7 @@ _ESP32_NO_WIFI_VARIANTS: frozenset[str] = frozenset(v.lower() for v in _caps.esp
 _RP2040_NO_WIFI_BOARDS: frozenset[str] = frozenset(_caps.rp2040_no_wifi_boards)
 
 _WIFI_FIRST_PLATFORMS: frozenset[str] = frozenset(
-    {"esp8266", "bk72xx", "rtl87xx", "ln882x", "libretiny"}
+    {"esp8266", "infineon", "bk72xx", "rtl87xx", "ln882x", "libretiny"}
 )
 
 # Platforms supporting ``captive_portal:`` (esphome's ``cv.only_on``
@@ -68,6 +68,20 @@ _NRF52_OTA_TODO_LINES: tuple[str, ...] = (
     "# ``api:`` requires a ``network`` component — configure",
     "# ``openthread:`` (credentials via ``tlv``), then add ``api:``.",
     "",
+)
+
+_INFINEON_OTA_TODO_LINES: tuple[str, ...] = (
+    "# PSoC 6 native OTA requires MCUboot and a production signing key.",
+    "# Configure framework.advanced.bootloader and signing_key before adding:",
+    "# ota:",
+    "#   - platform: esphome",
+    "",
+)
+
+_INFINEON_WIFI_TODO_LINES: tuple[str, ...] = (
+    "# No Wi-Fi secrets are set, so this starter has no network yet.",
+    "# Add a ``wifi:`` block with your credentials and an ``api:`` block.",
+    *_INFINEON_OTA_TODO_LINES,
 )
 
 # Emitted instead of the Wi-Fi block when no ``wifi_ssid`` / ``wifi_password``
@@ -147,8 +161,9 @@ def _has_native_wifi(
 
     Mirrors ``esphome.components.wifi.has_native_wifi`` from the snapshotted
     platform_capabilities index (esp32 no-Wi-Fi variants + rp2040 no-Wi-Fi
-    boards). Allowlist semantics: unknown platforms fail closed, unknown rp2040
-    boards fail open (assume Wi-Fi) — both matching upstream.
+    boards). Infineon is a fork platform with onboard Wi-Fi. Allowlist
+    semantics: unknown platforms fail closed, unknown rp2040 boards fail open
+    (assume Wi-Fi) — both matching upstream.
     """
     if platform == "esp32":
         return not (variant and variant.lower() in _ESP32_NO_WIFI_VARIANTS)
@@ -291,17 +306,22 @@ def generate_device_yaml(
         lines.append(f'    key: "{api_key}"')
         lines.append("")
 
-        # OTA — same network dependency as ``api:`` above.
-        lines.append("ota:")
-        lines.append("  - platform: esphome")
-        lines.append("")
+        if platform == "infineon":
+            lines.extend(_INFINEON_OTA_TODO_LINES)
+        else:
+            # OTA — same network dependency as ``api:`` above.
+            lines.append("ota:")
+            lines.append("  - platform: esphome")
+            lines.append("")
 
         if emit_wifi:
             lines.extend(_wifi_block_lines(ssid, psk, friendly_name or name, platform))
     elif wifi_radio_present:
         # Usable Wi-Fi radio but no credentials and no wired network →
         # point the user at adding one (no ``api:`` / ``ota:`` yet).
-        lines.extend(_NO_WIFI_SECRETS_TODO_LINES)
+        lines.extend(
+            _INFINEON_WIFI_TODO_LINES if platform == "infineon" else _NO_WIFI_SECRETS_TODO_LINES
+        )
     else:
         # No usable Wi-Fi radio (chip has none and no radio provider in
         # *defaults*) → leave a TODO so the user knows what they
@@ -367,8 +387,8 @@ def _infer_native_wifi(board: BoardCatalogEntry) -> bool:
        (the Pico W / Pico 2 W / Pimoroni / SparkFun / Waveshare W
        variants — the plain Pico, plain Pico 2, Seeed XIAO RP2040,
        Waveshare RP2040 Zero, etc. fall on the False side here).
-    3. Wi-Fi-first families (``esp8266`` / ``bk72xx`` / ``rtl87xx``
-       / ``ln882x`` / ``libretiny``) plus the catch-all ESP32
+    3. Wi-Fi-first families (``esp8266`` / ``infineon`` / ``bk72xx``
+       / ``rtl87xx`` / ``ln882x`` / ``libretiny``) plus the catch-all ESP32
        case → True. Allowlist-based: ``nrf52`` (BLE-only),
        ``host`` (host-binary build, no radio), and any platform
        not on the allowlist → False, so a future ESPHome platform
@@ -401,7 +421,7 @@ def _append_platform_block(
     Append the platform block.
 
     esp32 emits variant / engineering_sample / flash_size / framework with
-    ``board:`` implied; every other platform requires ``board:``.
+    ``board:`` implied; Infineon emits its Zephyr board and pinned source.
     """
     lines.append(f"{platform}:")
     if platform == "esp32":
@@ -420,6 +440,20 @@ def _append_platform_block(
                 # network exists) with 32MB flash unless this opt-in
                 # is set.
                 lines.extend(("    advanced:", "      enable_idf_experimental_features: true"))
+    elif platform == "infineon":
+        if esphome_cfg.variant:
+            lines.append(f"  variant: {esphome_cfg.variant}")
+        lines.append(f"  board: {esphome_cfg.board}")
+        if esphome_cfg.zephyr_source:
+            lines.extend(
+                (
+                    "  framework:",
+                    "    source:",
+                    "      type: git",
+                    f"      url: {esphome_cfg.zephyr_source.url}",
+                    f"      ref: {esphome_cfg.zephyr_source.ref}",
+                )
+            )
     else:
         # esp8266, rp2, bk72xx, rtl87xx, ln882x, nrf52 — board is required
         lines.append(f"  board: {esphome_cfg.board}")

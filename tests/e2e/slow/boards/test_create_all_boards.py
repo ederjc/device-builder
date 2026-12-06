@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import multiprocessing as mp
 import os
+from importlib.util import find_spec
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -40,6 +41,21 @@ pytestmark = [
         reason="needs os.fork for per-board ESPHome state isolation",
     ),
 ]
+
+_FORK_ONLY_PLATFORMS = frozenset({"infineon"})
+
+
+def _fork_only_board_ids() -> list[str]:
+    return [
+        entry.id for entry in load_board_index() if entry.esphome.platform in _FORK_ONLY_PLATFORMS
+    ]
+
+
+def _has_esphome_platform(platform: str) -> bool:
+    try:
+        return find_spec(f"esphome.components.{platform}") is not None
+    except ModuleNotFoundError:
+        return False
 
 
 def _defaults_from_disk(
@@ -123,7 +139,8 @@ def _validate_full_setup(board_id: str) -> tuple[str, list[str]]:
 
 
 def test_every_board_creates_a_valid_config() -> None:
-    board_ids = [entry.id for entry in load_board_index()]
+    fork_only_board_ids = set(_fork_only_board_ids())
+    board_ids = [entry.id for entry in load_board_index() if entry.id not in fork_only_board_ids]
     ctx = mp.get_context("fork")
     with ctx.Pool(processes=min(8, os.cpu_count() or 4), maxtasksperchild=1) as pool:
         results = pool.map(_validate_board, board_ids, chunksize=1)
@@ -140,6 +157,25 @@ def test_every_board_creates_a_valid_config() -> None:
             if not all("This board is unknown" in err for err in errors)
         }
     assert not failures, "boards fail ESPHome validation:\n" + "\n".join(
+        f"{board_id}: {'; '.join(errs)}" for board_id, errs in sorted(failures.items())
+    )
+
+
+def test_fork_only_platform_boards_validate_when_platform_is_installed() -> None:
+    board_ids = _fork_only_board_ids()
+    if not board_ids:
+        pytest.skip("no fork-only platform boards in the catalog")
+
+    platforms = {entry.esphome.platform for entry in load_board_index() if entry.id in board_ids}
+    unsupported = sorted(platform for platform in platforms if not _has_esphome_platform(platform))
+    if unsupported:
+        pytest.skip("Installed ESPHome lacks fork-only platform(s): " + ", ".join(unsupported))
+
+    ctx = mp.get_context("fork")
+    with ctx.Pool(processes=min(8, os.cpu_count() or 4), maxtasksperchild=1) as pool:
+        results = pool.map(_validate_board, board_ids, chunksize=1)
+    failures = {board_id: errors for board_id, errors in results if errors}
+    assert not failures, "fork-only boards fail ESPHome validation:\n" + "\n".join(
         f"{board_id}: {'; '.join(errs)}" for board_id, errs in sorted(failures.items())
     )
 

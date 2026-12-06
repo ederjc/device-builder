@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">
+  <defs>
+    <linearGradient id="background" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#13202b"/>
+      <stop offset="100%" stop-color="#203b4b"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="300" rx="16" fill="url(#background)"/>
+  <rect x="88" y="58" width="224" height="184" rx="16" fill="#287c82"/>
+  <rect x="112" y="80" width="176" height="140" rx="8" fill="#142d39"/>
+  <rect x="153" y="108" width="94" height="82" rx="7" fill="#25a6a1"/>
+  <g fill="#c6d6d8">
+    <rect x="125" y="96" width="10" height="7" rx="2"/>
+    <rect x="145" y="96" width="10" height="7" rx="2"/>
+    <rect x="245" y="96" width="10" height="7" rx="2"/>
+    <rect x="265" y="96" width="10" height="7" rx="2"/>
+    <rect x="125" y="198" width="10" height="7" rx="2"/>
+    <rect x="145" y="198" width="10" height="7" rx="2"/>
+    <rect x="245" y="198" width="10" height="7" rx="2"/>
+    <rect x="265" y="198" width="10" height="7" rx="2"/>
+    <rect x="137" y="116" width="7" height="10" rx="2"/>
+    <rect x="137" y="136" width="7" height="10" rx="2"/>
+    <rect x="137" y="156" width="7" height="10" rx="2"/>
+    <rect x="137" y="176" width="7" height="10" rx="2"/>
+    <rect x="256" y="116" width="7" height="10" rx="2"/>
+    <rect x="256" y="136" width="7" height="10" rx="2"/>
+    <rect x="256" y="156" width="7" height="10" rx="2"/>
+    <rect x="256" y="176" width="7" height="10" rx="2"/>
+  </g>
+  <text x="200" y="148" text-anchor="middle" dominant-baseline="middle" fill="#fff"
+        font-family="ui-monospace, monospace" font-size="18" font-weight="bold">PSoC 6</text>
+  <text x="200" y="278" text-anchor="middle" fill="#c6d6d8"
+        font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">Generic Board Image</text>
+</svg>

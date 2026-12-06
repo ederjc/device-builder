@@ -103,6 +103,12 @@ def test_lookup_returns_empty_for_unknown_platform() -> None:
     assert build_files_for_platform("nonexistent_platform") == ()
 
 
+def test_infineon_artifacts_include_zephyr_images() -> None:
+    files = build_files_for_platform("INFINEON")
+    assert ".west_build/zephyr/zephyr/zephyr.signed.bin" in files
+    assert ".west_build/zephyr/zephyr/zephyr.factory.hex" in files
+
+
 @pytest.mark.parametrize("alias", ["rp2", "RP2"])
 def test_rp2_folds_to_rp2040_build_files(alias: str) -> None:
     """The renamed ``rp2`` platform resolves to the rp2040 BUILD_FILES."""

@@ -24,6 +24,21 @@ def test_canonical_variant_passes() -> None:
     assert _validate_variant_vocabulary("b", {"esphome": {"variant": "esp32c3"}}) == []
 
 
+def test_infineon_variant_is_supported_and_constrained() -> None:
+    assert (
+        _validate_variant_vocabulary(
+            "psoc6",
+            {"esphome": {"platform": "infineon", "variant": "CY8C624A"}},
+        )
+        == []
+    )
+    errors = _validate_variant_vocabulary(
+        "psoc6",
+        {"esphome": {"platform": "infineon", "variant": "CY8C624B"}},
+    )
+    assert errors == ["psoc6: infineon variant must be CY8C624A"]
+
+
 def test_non_canonical_spelling_gets_the_friendly_error() -> None:
     for spelling in ("ESP32-C3", "esp32_c3", "ESP32C3"):
         errors = _validate_variant_vocabulary("b", {"esphome": {"variant": spelling}})

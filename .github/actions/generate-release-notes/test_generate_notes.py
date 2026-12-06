@@ -38,6 +38,18 @@ dependencies = [
     assert gen.parse_pyproject_frontend_version(text, "esphome-device-builder-frontend") == "0.1.25"
 
 
+def test_parse_pyproject_extracts_version_from_direct_wheel_url(gen):
+    text = """
+[project]
+dependencies = [
+  "esphome-device-builder-frontend @ https://github.com/ederjc/device-builder-frontend/releases/download/0.1.407/esphome_device_builder_frontend-0.1.407-py3-none-any.whl",
+]
+"""
+    assert (
+        gen.parse_pyproject_frontend_version(text, "esphome-device-builder-frontend") == "0.1.407"
+    )
+
+
 def test_parse_pyproject_returns_none_for_range_pin(gen):
     text = """
 [project]
