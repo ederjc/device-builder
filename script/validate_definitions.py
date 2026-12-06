@@ -263,6 +263,9 @@ def _validate_variant_vocabulary(board_id: str, data: dict) -> list[str]:
     """Reject a non-canonical or out-of-vocabulary variant; fail open on an empty snapshot."""
     esphome_cfg = data.get("esphome")
     declared = esphome_cfg.get("variant") if isinstance(esphome_cfg, dict) else None
+    platform = esphome_cfg.get("platform") if isinstance(esphome_cfg, dict) else None
+    if platform == "infineon":
+        return [] if declared == "CY8C624A" else [f"{board_id}: infineon variant must be CY8C624A"]
     if not isinstance(declared, str):
         return []
     canonical = normalize_chip_variant(declared)

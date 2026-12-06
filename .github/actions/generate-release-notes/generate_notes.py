@@ -25,8 +25,9 @@ import re
 import sys
 import tomllib
 from collections import defaultdict
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -74,11 +75,10 @@ def load_config(path: str = _CONFIG_PATH) -> dict[str, Any]:
 
 def parse_pyproject_frontend_version(text: str | None, dep_name: str) -> str | None:
     """
-    Extract the frontend pin from a pyproject.toml string.
+    Extract the frontend version from a pyproject.toml string.
 
-    Returns ``None`` when the dep is missing or pinned with anything
-    other than ``==``. We deliberately don't try to resolve ``>=``
-    ranges — a release pin is always exact in this project.
+    Supports exact version pins and direct wheel URLs. Returns ``None``
+    when the dep is missing or its version cannot be determined.
     """
     if not text:
         return None
@@ -87,10 +87,21 @@ def parse_pyproject_frontend_version(text: str | None, dep_name: str) -> str | N
     except tomllib.TOMLDecodeError:
         return None
     deps = (data.get("project") or {}).get("dependencies") or []
-    prefix = f"{dep_name}=="
+    pin_prefix = f"{dep_name}=="
+    direct_ref_prefix = f"{dep_name} @ "
+    wheel_prefix = f"{re.sub(r'[-_.]+', '_', dep_name)}-"
     for spec in deps:
-        if isinstance(spec, str) and spec.startswith(prefix):
-            return spec[len(prefix) :].strip().strip('"').strip("'")
+        if not isinstance(spec, str):
+            continue
+        if spec.startswith(pin_prefix):
+            return spec[len(pin_prefix) :].strip().strip('"').strip("'")
+        if spec.startswith(direct_ref_prefix):
+            wheel_name = PurePosixPath(urlsplit(spec[len(direct_ref_prefix) :]).path).name
+            if not wheel_name.startswith(wheel_prefix) or not wheel_name.endswith(".whl"):
+                continue
+            version = wheel_name[len(wheel_prefix) :].split("-", 1)[0]
+            if version and re.fullmatch(r"[A-Za-z0-9.+!]+", version):
+                return version
     return None
 
 

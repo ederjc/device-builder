@@ -182,6 +182,7 @@ FEATURED_EXCLUDED_CATEGORIES: frozenset[str] = frozenset({"core", "ota", "update
 TOOLCHAIN_ESP_IDF = "esp-idf"
 TOOLCHAIN_SDK_NRF = "sdk-nrf"
 TOOLCHAIN_ARDUINO = "arduino"
+TOOLCHAIN_ZEPHYR = "zephyr"
 
 
 class ToolchainArtifacts(NamedTuple):
@@ -197,6 +198,7 @@ _TOOLCHAIN_ARTIFACTS = {
     TOOLCHAIN_ESP_IDF: ToolchainArtifacts(".json", idedata=False, platformio_ini=False),
     TOOLCHAIN_SDK_NRF: ToolchainArtifacts(".json", idedata=False, platformio_ini=False),
     TOOLCHAIN_ARDUINO: ToolchainArtifacts(".arduino.json", idedata=True, platformio_ini=False),
+    TOOLCHAIN_ZEPHYR: ToolchainArtifacts(".json", idedata=True, platformio_ini=False),
 }
 IDEDATA_SUFFIXES = frozenset(
     artifacts.idedata_suffix

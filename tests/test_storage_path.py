@@ -13,6 +13,7 @@ from pathlib import Path
 
 from esphome.core import CORE
 
+from esphome_device_builder.constants import TOOLCHAIN_ZEPHYR, toolchain_artifacts
 from esphome_device_builder.helpers.storage_path import (
     resolve_data_dir,
     resolve_idedata_path,
@@ -115,6 +116,13 @@ def test_resolve_idedata_path_native_arduino() -> None:
     assert resolve_idedata_path("kitchen.yaml", name="kitchen", toolchain="arduino") == (
         Path(CORE.data_dir) / "idedata" / "kitchen.arduino.json"
     )
+
+
+def test_zephyr_toolchain_uses_idedata_without_platformio_ini() -> None:
+    artifacts = toolchain_artifacts(TOOLCHAIN_ZEPHYR)
+    assert artifacts.idedata
+    assert artifacts.idedata_suffix == ".json"
+    assert not artifacts.platformio_ini
 
 
 def test_resolve_idedata_paths_lists_every_toolchain_cache() -> None:

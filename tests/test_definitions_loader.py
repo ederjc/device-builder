@@ -640,6 +640,40 @@ def test_load_esphome_config_rejects_unknown_variant() -> None:
         )
 
 
+def test_load_esphome_config_requires_and_loads_infineon_zephyr_source() -> None:
+    source = {
+        "url": "https://github.com/ederjc/zephyr.git",
+        "ref": "ifx-psoc6-v4.5.0-int.1",
+    }
+
+    with pytest.raises(ValueError, match="infineon platform requires zephyr_source"):
+        defs._load_esphome_config({"platform": "infineon", "board": "cy8ckit_062s2_ai"}, "psoc6")
+
+    config = defs._load_esphome_config(
+        {
+            "platform": "infineon",
+            "board": "cy8ckit_062s2_ai",
+            "variant": "CY8C624A",
+            "zephyr_source": source,
+        },
+        "psoc6",
+    )
+    assert config.zephyr_source is not None
+    assert config.zephyr_source.url == source["url"]
+    assert config.zephyr_source.ref == source["ref"]
+    assert config.variant == "CY8C624A"
+
+    with pytest.raises(ValueError, match="infineon platform requires variant CY8C624A"):
+        defs._load_esphome_config(
+            {
+                "platform": "infineon",
+                "board": "cy8ckit_062s2_ai",
+                "zephyr_source": source,
+            },
+            "psoc6",
+        )
+
+
 def test_load_esphome_config_fails_open_on_empty_snapshot(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

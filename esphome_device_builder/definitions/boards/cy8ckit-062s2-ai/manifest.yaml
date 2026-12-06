@@ -1,0 +1,19 @@
+id: cy8ckit-062s2-ai
+name: "Infineon CY8CKIT-062S2-AI"
+description: "PSoC 6 AI evaluation kit with onboard Wi-Fi and Bluetooth."
+manufacturer: Infineon
+
+esphome:
+  platform: infineon
+  board: cy8ckit_062s2_ai
+  variant: CY8C624A
+  framework: zephyr
+  zephyr_source:
+    url: https://github.com/ederjc/zephyr.git
+    ref: ifx-psoc6-v4.5.0-int.1
+
+hardware:
+  connectivity: [wifi, bluetooth]
+
+tags: [dev-kit, starter-kit]
+docs_url: "https://esphome.io/components/infineon/"

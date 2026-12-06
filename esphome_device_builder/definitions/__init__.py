@@ -54,6 +54,7 @@ from ..models import (
     FieldPreset,
     PinFeature,
     Platform,
+    ZephyrSource,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -310,11 +311,25 @@ def _load_esphome_config(data: dict, board_id: str) -> BoardEsphomeConfig:
         if known and variant not in known:
             msg = f"Board {board_id}: unknown esp32 variant {variant!r}"
             raise ValueError(msg)
+    elif platform is Platform.INFINEON and isinstance(variant_raw, str):
+        variant = variant_raw
+    zephyr_source_data = data.get("zephyr_source")
+    if zephyr_source_data is not None and not isinstance(zephyr_source_data, dict):
+        msg = f"Board {board_id}: zephyr_source must be a mapping"
+        raise TypeError(msg)
+    zephyr_source = ZephyrSource(**zephyr_source_data) if zephyr_source_data is not None else None
+    if platform is Platform.INFINEON and zephyr_source is None:
+        msg = f"Board {board_id}: infineon platform requires zephyr_source"
+        raise ValueError(msg)
+    if platform is Platform.INFINEON and variant != "CY8C624A":
+        msg = f"Board {board_id}: infineon platform requires variant CY8C624A"
+        raise ValueError(msg)
     return BoardEsphomeConfig(
         platform=platform,
         board=data["board"],
         variant=variant,
         framework=data.get("framework"),
+        zephyr_source=zephyr_source,
         logger_hardware_uart=data.get("logger_hardware_uart"),
     )
 

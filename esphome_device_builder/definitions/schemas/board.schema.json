@@ -33,20 +33,36 @@
         "platform": {
           "type": "string",
           "description": "ESPHome platform.",
-          "enum": ["esp32", "esp8266", "rp2", "bk72xx", "rtl87xx", "ln882x", "nrf52", "host"]
+          "enum": ["esp32", "esp8266", "infineon", "rp2", "bk72xx", "rtl87xx", "ln882x", "nrf52", "host"]
         },
         "board": {
           "type": "string",
-          "description": "PlatformIO board identifier."
+          "description": "PlatformIO or Zephyr board identifier."
         },
         "variant": {
           "type": ["string", "null"],
-          "description": "ESP32 chip variant, lowercase (e.g. esp32c3). Only for esp32 platform; spelling and the esp32_variants vocabulary are enforced by validate_definitions."
+          "description": "Chip variant. ESP32 variants are lowercase (e.g. esp32c3); PSoC 6 uses CY8C624A."
         },
         "framework": {
           "type": ["string", "null"],
           "description": "Build framework override. Omit or null for platform default.",
           "enum": ["arduino", "esp-idf", "zephyr", null]
+        },
+        "zephyr_source": {
+          "type": "object",
+          "description": "Pinned Zephyr Git source used to generate framework.source.",
+          "required": ["url", "ref"],
+          "additionalProperties": false,
+          "properties": {
+            "url": {
+              "type": "string",
+              "format": "uri"
+            },
+            "ref": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
         },
         "logger_hardware_uart": {
           "type": ["string", "null"],
@@ -193,6 +209,35 @@
       }
     }
   },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "esphome": {
+            "properties": {
+              "platform": {
+                "const": "infineon"
+              }
+            },
+            "required": ["platform"]
+          }
+        },
+        "required": ["esphome"]
+      },
+      "then": {
+        "properties": {
+          "esphome": {
+            "required": ["zephyr_source", "variant"],
+            "properties": {
+              "variant": {
+                "const": "CY8C624A"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
   "$defs": {
     "pin": {
       "type": "object",

@@ -49,7 +49,8 @@ class EsphomeMeta(NamedTuple):
 
 
 _PLATFORM_KEYS = (
-    frozenset({"esp32", "esp8266", "bk72xx", "rtl87xx", "ln882x", "nrf52"}) | RP2_PLATFORM_ALIASES
+    frozenset({"esp32", "esp8266", "infineon", "bk72xx", "rtl87xx", "ln882x", "nrf52"})
+    | RP2_PLATFORM_ALIASES
 )
 
 
